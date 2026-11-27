@@ -144,7 +144,7 @@ def main():
            type="quiz", correct_option_id=options.index(q["right"]),
            is_anonymous=True)
         st["used"].append(q["id"])
-        time.sleep(3)
+        time.sleep(30)
 
     # 4. концовка
     header = pick_text(OUTRO_HEADERS, st["headers"], NO_REPEAT_HEADER)
