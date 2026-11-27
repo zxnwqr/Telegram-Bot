@@ -1,0 +1,49 @@
+name: Daily quiz
+
+on:
+  schedule:
+    # 04:20 UTC = 09:20 Алматы. Запускаемся заранее (GitHub бывает опаздывает),
+    # бот сам ждёт до 10:00 и только потом публикует.
+    - cron: "20 4 * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Тест: отправить сразу, без ожидания 10:00 и 5 минут"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quiz
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Send quiz
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL: ${{ vars.CHANNEL || '@materialsubt' }}
+          POST_AT: "10:00"
+          NO_WAIT: ${{ (github.event_name == 'workflow_dispatch' && inputs.test) && '1' || '0' }}
+        run: python bot.py
+
+      - name: Save progress
+        run: |
+          git config user.name "quiz-bot"
+          git config user.email "quiz-bot@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet || git commit -m "quiz: $(date -u +%F)"
+          git push
