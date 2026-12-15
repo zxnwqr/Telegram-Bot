@@ -2,9 +2,11 @@ name: Daily quiz
 
 on:
   schedule:
-    # 04:20 UTC = 09:20 Алматы. Запускаемся заранее (GitHub бывает опаздывает),
-    # бот сам ждёт до 10:00 и только потом публикует.
-    - cron: "20 4 * * *"
+    # Запускаемся за 40 мин заранее (GitHub бывает опаздывает), бот сам ждёт POST_AT.
+    # Будни: 04:20 UTC = 09:20 Алматы → пост в 10:00
+    - cron: "20 4 * * 1-5"
+    # Выходные (сб, вс): 07:20 UTC = 12:20 Алматы → пост в 13:00
+    - cron: "20 7 * * 0,6"
   workflow_dispatch:
     inputs:
       test:
@@ -36,9 +38,11 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL: ${{ vars.CHANNEL || '@materialsubt' }}
-          POST_AT: "10:00"
           NO_WAIT: ${{ (github.event_name == 'workflow_dispatch' && inputs.test) && '1' || '0' }}
-        run: python bot.py
+        run: |
+          # Будни 10:00, выходные 13:00 (по Алматы)
+          if [ "$(TZ=Asia/Almaty date +%u)" -ge 6 ]; then export POST_AT="13:00"; else export POST_AT="10:00"; fi
+          python bot.py
 
       - name: Save progress
         run: |
